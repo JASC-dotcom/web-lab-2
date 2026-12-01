@@ -32,7 +32,7 @@ Vagrant.configure("2") do |config|
     # Instalar servidor DNS
     
     dns.vm.provision "bind9", type: "shell",
-                     inline: "apt-get install -y bind9 bind9-dnsutils"
+                     inline: "apt-get install -y bind9 bind9-dnsutils curl"
 
     dns.vm.provision "dns-resolv", type: "shell",
                      inline: "cp -v /vagrant/files/ns1.olimpo.test/resolv.conf /etc"

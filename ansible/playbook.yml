@@ -1,0 +1,75 @@
+---
+- name: Configure Apache Security and Access Control for apolo.olimpo.test
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Ensure apache2 and apache2-utils are installed
+      ansible.builtin.apt:
+        name:
+          - apache2
+          - apache2-utils
+        state: present
+        update_cache: true
+
+    - name: Enable auth_basic and authz_host modules
+      community.general.apache2_module:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - auth_basic
+        - authz_host
+      notify: Reload Apache
+
+    - name: Deploy apolo.olimpo.test VirtualHost configuration
+      ansible.builtin.copy:
+        src: ../files/mercurio.olimpo.test/apolo.olimpo.test.conf
+        dest: /etc/apache2/sites-available/apolo.olimpo.test.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload Apache
+
+    - name: Ensure protected directories exist
+      ansible.builtin.file:
+        path: "/var/www/apolo.olimpo.test/{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - privado
+        - solo-ip
+        - solo-dominio
+
+    - name: Create .htpasswd-apolo with bcrypt password for alumno
+      ansible.builtin.command:
+        cmd: htpasswd -cbB /etc/apache2/.htpasswd-apolo alumno alumno
+        creates: /etc/apache2/.htpasswd-apolo
+
+    - name: Set secure permissions on .htpasswd-apolo
+      ansible.builtin.file:
+        path: /etc/apache2/.htpasswd-apolo
+        owner: root
+        group: www-data
+        mode: "0640"
+
+    - name: Deploy .htaccess in /var/www/apolo.olimpo.test/privado
+      ansible.builtin.copy:
+        src: ../files/apolo.olimpo.test/privado/.htaccess
+        dest: /var/www/apolo.olimpo.test/privado/.htaccess
+        mode: "0644"
+
+    - name: Deploy test pages for /privado, /solo-ip, and /solo-dominio
+      ansible.builtin.copy:
+        src: "../files/apolo.olimpo.test/{{ item }}/index.html"
+        dest: "/var/www/apolo.olimpo.test/{{ item }}/index.html"
+        mode: "0644"
+      loop:
+        - privado
+        - solo-ip
+        - solo-dominio
+
+  handlers:
+    - name: Reload Apache
+      ansible.builtin.service:
+        name: apache2
+        state: reloaded

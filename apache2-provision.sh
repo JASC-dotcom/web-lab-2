@@ -1,7 +1,13 @@
 #
-# Copiar ficheros de configuración de apache2 que incluyen:
+# Enable required Apache modules
 #
-# - apache2.conf,
+
+a2enmod auth_basic authz_host
+
+#
+# Copy Apache configuration files including:
+#
+# - apache2.conf
 # - apolo.olimpo.test.conf
 # - atenea.olimpo.test.conf
 #
@@ -11,13 +17,21 @@ cp -v /vagrant/files/mercurio.olimpo.test/apolo.olimpo.test.conf /etc/apache2/si
 cp -v /vagrant/files/mercurio.olimpo.test/atenea.olimpo.test.conf /etc/apache2/sites-available/
 
 #
-# Habilitar los servidores virtuales
+# Create the Basic Auth password file outside the DocumentRoot
+#
+
+htpasswd -cbB /etc/apache2/.htpasswd-apolo alumno alumno
+chown root:www-data /etc/apache2/.htpasswd-apolo
+chmod 640 /etc/apache2/.htpasswd-apolo
+
+#
+# Enable the virtual hosts
 #
 
 a2ensite apolo.olimpo.test.conf atenea.olimpo.test.conf
 
 #
-# Reiniciar el servicio
+# Test configuration and restart the service
 #
 
 apache2ctl configtest
